@@ -6,7 +6,7 @@ bitssh 是 Windows / Linux 桌面 SSH 和串口客户端，提供终端、双栏
 
 1. 在 [GitHub Release v0.1.0](https://github.com/YangYangyou-Zhang/bitssh-dist/releases/tag/v0.1.0) 下载 `bitssh-win-x64.zip` 及 `sha256sums.txt`。可在 PowerShell 运行 `Get-FileHash .\bitssh-win-x64.zip -Algorithm SHA256` 核对。
 2. 需要 Windows 10/11 x64、.NET Framework 4.8（或更高就地更新版）及 **Microsoft Edge WebView2 Evergreen Runtime**。一般已经随系统安装；若提示缺少运行时，请从[微软官方页面](https://developer.microsoft.com/microsoft-edge/webview2/)安装 x64 Evergreen Standalone Installer。无需安装 Python、Node 或完整 .NET SDK。
-3. **解压整个 ZIP**，双击里面的 `bitssh.exe`。不要单独复制 exe：同目录的 WebView2 SDK DLL、加载器和 `server/` 都要保留。升级时先关闭 bitssh，再把新包解压到新目录；配置保存在用户目录，不在 ZIP 内。
+3. **解压整个 ZIP**，双击 `bitssh.exe`。请保留同目录的 `bitssh.exe.config`（高 DPI 配置）、WebView2 DLL 和 `server/`，不要只替换 exe。若已有 v0.1.0，请先关闭旧版，重新下载 ZIP 和校验和，在新目录完整解压后启动；原有工作区和凭据不受影响。
 
 备用[百度网盘](https://pan.baidu.com/s/1m84Fl5vr8ifWX3_YM_AL6A?pwd=yang)，提取码 `yang`。网盘由维护者手动更新，不区分版本；以 GitHub Releases 为准。
 
@@ -44,9 +44,10 @@ bash install-github.sh
 | SSH / 串口 | 点「新建」，选择协议，填主机、端口、用户名和认证方式，或选串口和波特率。保存后双击会话。支持密码、私钥（PEM/OpenSSH/PPK）、SSH Agent 和键盘交互。 |
 | 主机指纹 | 首次连接先通过可信渠道核对 SHA-256 指纹，再选择信任。同一 IP 出现密钥变化会阻止连接；确认设备确实换钥后，在「已知主机」删除对应主机、端口和密钥类型的旧记录，再重连核对。不会自动接受新密钥。 |
 | 终端 | `Ctrl+Shift+C` 或 `Ctrl+Insert` 复制选区，`Ctrl+Shift+V` 粘贴。支持多标签、独立窗口和移回主窗口。默认 DOM 渲染，可选 WebGL；如 `top` 显得慢，可用 `top -d 1`。 |
-| SFTP | 打开 SFTP，选择远程项后点下载，落在本机栏当前目录。支持多选、整目录递归上传下载、重命名与删除。拖入上传；远程项拖到本机栏可下载，拖出面板时从原生列表继续拖到文件管理器。进度见「传输」。双击远程文件可用默认编辑器修改并回传，远端有变化时先处理冲突。 |
+| SFTP | 打开 SFTP，选择远程项后点下载，落在本机栏当前目录。支持多选、整目录递归上传下载、重命名与删除。拖入上传；远程项拖到本机栏可下载，拖出面板时从原生列表继续拖到文件管理器。进度见「传输」。双击远程文件可用默认编辑器修改并回传，远端有变化时先处理冲突。窄窗口下工具按钮会换行，上传菜单保持在面板内。 |
 | 转发与跳板 | 会话支持逐跳认证。转发面板支持本地、远程和动态 SOCKS5（仅 CONNECT，不支持 UDP）；监听默认 `127.0.0.1`。目前跳板的主机密钥探测要求客户端能直接访问每一跳。 |
 | 串口调试 | 可指定数据位、校验和停止位，查看十六进制、时间戳，切换 CRLF、DTR、RTS 或发送 BREAK。 |
+| 窗口与会话栏 | Windows 主窗口在鼠标所在屏幕的工作区居中打开，分离的终端窗口在主窗口所在屏幕居中；初始大小随屏幕空间和缩放比例调整。主窗口每次启动时展开左栏；点击顶部「会话」可收起或恢复，不会断开连接或清空筛选。 |
 | 外观 | 可切换中英文、修改主题 JSON、窗口透明度和终端颜色；Windows 11 标题栏随主题变化。 |
 
 ### 工作区、凭据与架构

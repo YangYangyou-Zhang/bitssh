@@ -64,6 +64,7 @@ try {
     $sources = @('Program.cs','Backend.cs','ShellWindow.cs','Transfers.cs') | ForEach-Object { Join-Path $src $_ }
     & $csc /nologo /codepage:65001 /optimize+ /platform:x64 /target:winexe "/out:$app\bitssh.exe" "/win32manifest:$src\bitssh.manifest" "/resource:$src\bridge.js,bitssh.bridge.js" @refs @sources
     if ($LASTEXITCODE) { throw 'Windows WebView2 host build failed' }
+    Copy-Item -LiteralPath (Join-Path $src 'bitssh.exe.config') -Destination $app
     & tar.exe -a -c -f (Join-Path $stage 'bitssh-win-x64.zip') -C $stage bitssh
     if ($LASTEXITCODE) { throw 'Distribution ZIP failed' }
     $hash = (Get-FileHash -LiteralPath (Join-Path $stage 'bitssh-win-x64.zip')).Hash.ToLowerInvariant()
@@ -72,7 +73,7 @@ try {
     $target = Join-Path $dist 'bitssh'
     if (Test-Path -LiteralPath $target) {
         if (!(Test-Path -LiteralPath (Join-Path $target 'bitssh.exe'))) { throw "Not a bitssh build: $target" }
-        $known = @('bitssh.exe','_internal','server','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll','WebView2-LICENSE.txt','WebView2-NOTICE.txt')
+        $known = @('bitssh.exe','bitssh.exe.config','_internal','server','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll','WebView2-LICENSE.txt','WebView2-NOTICE.txt')
         foreach ($item in (Get-ChildItem -LiteralPath $target -Force)) { if ($known -notcontains $item.Name) { throw "Unexpected file in build: $($item.FullName)" } }
     }
     $old = Join-Path $stage 'previous'

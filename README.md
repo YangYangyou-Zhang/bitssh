@@ -9,5 +9,5 @@ SSH、串口终端、双栏 SFTP、端口转发与跳板机。A desktop SSH and 
 | Linux x86_64 / arm64 · International | Download [install-github.sh](https://raw.githubusercontent.com/YangYangyou-Zhang/bitssh/main/install-github.sh) from GitHub, inspect it, then run `bash install-github.sh` as your desktop user. Source installation only. |
 
 - **安装、依赖与使用 / Installation, prerequisites and usage:** [简体中文](README.zh-CN.md) · [English](README.en-US.md)
-- **源码 / Source:** [Gitee](https://gitee.com/zhangyangyangyou/bitssh) · [GitHub](https://github.com/YangYangyou-Zhang/bitssh)
+- **源码 / Source:** [Gitee](https://gitee.com/zhangyangyangyou/bitssh) · [GitHub](https://github.com/YangYangyou-Zhang/bitssh)。Gitee 提供源码、国内安装脚本和文档，不设发行版。Gitee hosts source, the domestic installer and documentation; release downloads are on GitHub only.
 - **百度网盘 / Baidu mirror:** [共享目录](https://pan.baidu.com/s/1m84Fl5vr8ifWX3_YM_AL6A?pwd=yang)，提取码 `yang`。手动维护、不区分版本；以 GitHub Release 为准。Manually maintained, not versioned.

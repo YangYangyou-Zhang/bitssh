@@ -25,11 +25,18 @@ body {
 
 .topbar {
   display: flex;
+  flex-wrap: wrap;
+  flex: none;
   align-items: center;
-  gap: 12px;
+  gap: 6px 10px;
   padding: 6px 12px;
   background: #252526;
   border-bottom: 1px solid #3c3c3c;
+}
+
+.topbar > :not(.spacer) {
+  flex: none;
+  white-space: nowrap;
 }
 
 .brand {
@@ -165,6 +172,11 @@ body {
   display: flex;
   min-height: 0;
   min-width: 0;
+  max-width: 35%;
+}
+
+.sidebar-host[hidden] {
+  display: none;
 }
 
 .sidebar-host .sidebar {
@@ -187,6 +199,7 @@ body {
   flex: none;
   display: flex;
   min-width: 0;
+  max-width: 50%;
 }
 
 .side-panel .sftp {
@@ -271,6 +284,7 @@ body {
   display: none;
   flex: 1;
   min-height: 0;
+  min-width: 0;
 }
 
 .pane-host.active {
@@ -283,6 +297,7 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
 }
 
 .serialbar {
@@ -613,6 +628,7 @@ button:disabled {
 
 .sftp header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 5px 8px;
@@ -682,7 +698,7 @@ button:disabled {
 }
 
 .sftp .path-input {
-  flex: 1;
+  flex: 1 1 9em;
   min-width: 0;
   background: #1e1e1e;
   border: 1px solid #3c3c3c;
@@ -781,12 +797,13 @@ button:disabled {
 .upload-menu-wrap {
   position: relative;
   display: inline-block;
+  margin-left: auto;
 }
 
 .upload-menu {
   position: absolute;
   top: 100%;
-  left: 0;
+  right: 0;
   z-index: 30;
   min-width: 150px;
   background: #252526;

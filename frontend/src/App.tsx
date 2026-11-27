@@ -35,6 +35,7 @@ export default function App() {
   const conflict = useApp((s) => s.conflict);
 
   const [editing, setEditing] = useState<Profile | "new" | null>(null);
+  const [showSidebar, setShowSidebar] = useState(true);
   const [showSftp, setShowSftp] = useState(false);
   const [showAppearance, setShowAppearance] = useState(false);
   const [showKnownHosts, setShowKnownHosts] = useState(false);
@@ -53,7 +54,9 @@ export default function App() {
   ) => {
     event.preventDefault();
     const startX = event.clientX;
-    const start = kind === "sidebar" ? sidebarWidth : panelWidth;
+    const column = kind === "sidebar" ? event.currentTarget.previousElementSibling : event.currentTarget.nextElementSibling;
+    if (!column) return;
+    const start = column.getBoundingClientRect().width;
     const onMove = (move: PointerEvent) => {
       const delta = move.clientX - startX;
       const next =
@@ -162,6 +165,17 @@ export default function App() {
         )}
         {!SINGLE_MODE && (
           <>
+            <button
+              id="session-sidebar-toggle"
+              type="button"
+              className={showSidebar ? "primary" : ""}
+              aria-controls="session-sidebar"
+              aria-expanded={showSidebar}
+              title={t(showSidebar ? "app.hideSessions" : "app.showSessions")}
+              onClick={() => setShowSidebar((visible) => !visible)}
+            >
+              {t("app.sessions")}
+            </button>
             <button onClick={() => { window.location.href = "/dialog/open"; }}>{t("menu.open")}</button>
             <button onClick={() => { window.location.href = "/dialog/save"; }}>{t("menu.saveAs")}</button>
             <label className="filebtn">
@@ -219,13 +233,15 @@ export default function App() {
       <div className="body">
         {!SINGLE_MODE && (
           <>
-            <div className="sidebar-host" style={{ width: sidebarWidth }}>
+            <div id="session-sidebar" className="sidebar-host" style={{ width: sidebarWidth }} hidden={!showSidebar}>
               <Sidebar onNew={() => setEditing("new")} onEdit={(profile) => setEditing(profile)} />
             </div>
-            <div
-              className="vsplitter"
-              onPointerDown={(event) => startColumnDrag("sidebar", event)}
-            />
+            {showSidebar && (
+              <div
+                className="vsplitter"
+                onPointerDown={(event) => startColumnDrag("sidebar", event)}
+              />
+            )}
           </>
         )}
         <main className="main">
@@ -271,7 +287,9 @@ export default function App() {
                 <TerminalPane tab={tab} />
               </div>
             ))}
-            {tabs.length === 0 && <div className="welcome">{t("app.noSession")}</div>}
+            {tabs.length === 0 && (
+              <div className="welcome">{t(showSidebar ? "app.noSession" : "app.openSessionsHint")}</div>
+            )}
           </div>
         </main>
         {((showSftp && active && active.protocol === "ssh") ||

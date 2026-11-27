@@ -44,8 +44,10 @@ namespace Bitssh.Windows {
 
             attachedSession = fragment["attach"];
             Text = main == null || String.IsNullOrEmpty(fragment["profile"]) ? "bitssh" : fragment["profile"];
-            StartPosition = FormStartPosition.WindowsDefaultLocation;
-            ClientSize = new Size(1100, main == null ? 700 : 720);
+            StartPosition = FormStartPosition.Manual;
+            var screen = main == null ? Screen.FromPoint(Cursor.Position) : Screen.FromControl(main);
+            // Create the HWND on the target monitor so its DPI is known before the first paint.
+            Location = screen.WorkingArea.Location;
             BackColor = Color.FromArgb(30, 30, 30);
             view = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };
             Controls.Add(view);
@@ -54,6 +56,20 @@ namespace Bitssh.Windows {
                 primary.attachments.Add(this);
                 Opacity = primary.Opacity;
             }
+        }
+
+        internal static Rectangle InitialBounds(Rectangle work, int dpi) {
+            // Scale both axes together; include the title bar and leave 10% of the work area free.
+            const int width = 1280, height = 800;
+            double scale = Math.Min(dpi / 96.0, 0.9 * Math.Min((double)work.Width / width, (double)work.Height / height));
+            int w = Math.Max(1, (int)Math.Round(width * scale));
+            int h = Math.Max(1, (int)Math.Round(height * scale));
+            return new Rectangle(work.Left + (work.Width - w) / 2, work.Top + (work.Height - h) / 2, w, h);
+        }
+
+        protected override void OnLoad(EventArgs e) {
+            Bounds = InitialBounds(Screen.FromHandle(Handle).WorkingArea, DeviceDpi);
+            base.OnLoad(e);
         }
 
         private static Uri ParseUri(string raw) {

@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
+
 namespace Bitssh.Windows {
     internal static class Program {
         private const string RuntimeHelp = "Microsoft Edge WebView2 Runtime is required. 安装或修复 x64 Evergreen WebView2 运行时：\nhttps://developer.microsoft.com/microsoft-edge/webview2/";
