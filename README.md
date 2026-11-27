@@ -1,25 +1,13 @@
 # bitssh
 
-类 Bitvise 的 SSH + 串口客户端，支持 Windows 与 Linux。终端、SFTP 双栏、端口转发、跳板机、串口调试、中英双语、主题与加密凭据。
+SSH、串口终端、双栏 SFTP、端口转发与跳板机。A desktop SSH and serial client with SFTP, forwarding and jump hosts.
 
-A Bitvise-style SSH and serial client for Windows and Linux, with a terminal, dual-pane SFTP, port forwarding, jump hosts, serial debugging, zh/en UI, theming and an encrypted vault.
+| 平台 / Platform | 安装 / Install |
+| --- | --- |
+| Windows 10/11 x64 | 从 [GitHub Releases](https://github.com/YangYangyou-Zhang/bitssh-dist/releases/tag/v0.1.0) 下载 `bitssh-win-x64.zip`，完整解压后运行 `bitssh.exe`。Extract the entire ZIP and launch `bitssh.exe`. Uses the system [WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). |
+| Linux x86_64 / arm64 · 国内 | 从 Gitee 下载 [install-gitee.sh](https://gitee.com/zhangyangyangyou/bitssh/raw/main/install-gitee.sh)，检查后以普通用户执行 `bash install-gitee.sh`。安装自源码，不提供二进制包。 |
+| Linux x86_64 / arm64 · International | Download [install-github.sh](https://raw.githubusercontent.com/YangYangyou-Zhang/bitssh/main/install-github.sh) from GitHub, inspect it, then run `bash install-github.sh` as your desktop user. Source installation only. |
 
-## 下载 / Download
-
-- **安装包（仅 GitHub Releases）/ Installers (GitHub Releases only)**：https://github.com/YangYangyou-Zhang/bitssh-dist/releases
-- **百度网盘 / Baidu Netdisk**：https://pan.baidu.com/s/1m84Fl5vr8ifWX3_YM_AL6A?pwd=yang　提取码 `yang`
-  - 所有版本统一放在该网盘目录，网盘不做版本管理；需要按版本下载请使用 GitHub Releases。
-
-## 文档 / Documentation
-
-- 中文：[README.zh-CN.md](README.zh-CN.md)
-- English: [README.en-US.md](README.en-US.md)
-
-## 源码 / Source
-
-- GitHub: https://github.com/YangYangyou-Zhang/bitssh
-- Gitee: https://gitee.com/zhangyangyangyou/bitssh
-
-## 版本 / Version
-
-0.1.0
+- **安装、依赖与使用 / Installation, prerequisites and usage:** [简体中文](README.zh-CN.md) · [English](README.en-US.md)
+- **源码 / Source:** [Gitee](https://gitee.com/zhangyangyangyou/bitssh) · [GitHub](https://github.com/YangYangyou-Zhang/bitssh)
+- **百度网盘 / Baidu mirror:** [共享目录](https://pan.baidu.com/s/1m84Fl5vr8ifWX3_YM_AL6A?pwd=yang)，提取码 `yang`。手动维护、不区分版本；以 GitHub Release 为准。Manually maintained, not versioned.

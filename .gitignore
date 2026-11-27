@@ -13,8 +13,10 @@ frontend/dist/
 tests/legacy_rsa
 tests/legacy_rsa.pub
 
-# Extracted onedir trees are intermediates; the archives below are the
-# distributable build results and are tracked.
-dist_win/bitssh/
-dist_linux/bitssh/
-dist_linux/deb-root/
+# No prebuilt executables or installer archives belong in the source repository.
+dist_win/
+dist_linux/
+*.deb
+*.AppImage
+bitssh-linux-*.tar.gz
+bitssh-win-*.zip

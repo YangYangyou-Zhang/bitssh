@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-desktop = ["PyQt6==6.11.0", "PyQt6-WebEngine==6.11.0"]
+desktop = ["PyQt6==6.11.0; sys_platform == 'linux'", "PyQt6-WebEngine==6.11.0; sys_platform == 'linux'"]
 dev = ["pytest>=8", "pyinstaller>=6.7"]
 
 [tool.pytest.ini_options]

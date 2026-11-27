@@ -1,304 +1,75 @@
-# bitssh
+# Installing and using bitssh
 
-A Bitvise-style SSH and serial client for Windows and Linux. The UI is a local web app (React + xterm.js) hosted by a PyQt6 desktop shell; SSH, SFTP, port forwarding and serial I/O all live in a separate Python backend process.
+bitssh is a desktop SSH and serial client with a terminal, dual-pane SFTP, jump hosts, port forwarding and an encrypted vault. **Only Windows gets an executable bundle. Linux (x86_64 / arm64) installs from source using a shell script.** Both platforms share the Python backend and React + xterm.js frontend. Windows uses the system WebView2 runtime; no Qt or Chromium is bundled. [简体中文](README.zh-CN.md)
 
-> Version **0.1.0** (2026-10-31): the core features and the Windows build are complete and verified on real hardware. Linux has PyInstaller onedir plus x86_64 and arm64 deb builds; AppImage is not available yet. IME, real serial hardware and keyboard-interactive (OTP) authentication still need manual acceptance on target machines.
+## Windows: download and run
 
-## Download
+1. Download `bitssh-win-x64.zip` and `sha256sums.txt` from [GitHub Release v0.1.0](https://github.com/YangYangyou-Zhang/bitssh-dist/releases/tag/v0.1.0). Compare the checksum with `Get-FileHash .\bitssh-win-x64.zip -Algorithm SHA256` in PowerShell.
+2. Requires Windows 10/11 x64, .NET Framework 4.8 (or an in-place update) and the **Microsoft Edge WebView2 Evergreen Runtime**. The runtime is normally already present. If it is missing, install the x64 Evergreen Standalone Installer from [Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/). No Python, Node.js or full .NET SDK is required to run the app.
+3. **Extract the entire ZIP** and launch `bitssh.exe`. Do not copy that executable on its own: keep the loader, WebView2 SDK DLLs and `server/` next to it. To upgrade, close bitssh and unpack the new ZIP in a new directory. User settings are separate.
 
-- **Installers (GitHub Releases only)**: `https://github.com/YangYangyou-Zhang/bitssh-dist/releases`
-- **Baidu Netdisk (mirror)**: https://pan.baidu.com/s/1m84Fl5vr8ifWX3_YM_AL6A?pwd=yang　code `yang`
-  - All versions are placed in this shared folder; the netdisk has no version management. Use GitHub Releases for versioned downloads.
-- **Source code**:
-  - GitHub: `https://github.com/YangYangyou-Zhang/bitssh`
-  - Gitee: `https://gitee.com/zhangyangyangyou/bitssh`
+Optional [Baidu Netdisk mirror](https://pan.baidu.com/s/1m84Fl5vr8ifWX3_YM_AL6A?pwd=yang), code `yang`. The mirror is maintained manually and is not versioned; GitHub Releases is the versioned source.
 
-> All download links are final. The netdisk folder keeps receiving new versions but is not version-managed; use GitHub Releases for versioned downloads.
+## Linux: install from source
 
-## Features
+Use a graphical Ubuntu or Debian system (x86_64 or arm64). Pick **one** entry point below. Both install the same project; neither requires a precompiled bitssh, deb, tar.gz or PyInstaller. Python and frontend dependencies still need to be downloaded and the UI built locally, so allow for network access and free space. Run as your normal desktop user, **not with `sudo bash install-*.sh`**.
 
-### Sessions and workspace
+**International · GitHub:**
 
-- SSH / serial profiles: create, edit, duplicate, delete.
-- The workspace is a single JSON file (default: `<config dir>/profiles.bitssh.json`):
-  - autosaves 0.8 s after changes using a temporary file + atomic replace, keeping one `.bak`;
-  - content SHA-256 is checked before every write, so external edits pause autosave and offer reload / overwrite / save-as;
-  - restores the last opened workspace on startup and silently falls back to the default file if it is missing or broken;
-  - open, save-as, import/export profiles; exports never contain passwords or private keys.
-
-### SSH
-
-- Authentication: password, private key (PEM / OpenSSH / PuTTY `.ppk`), SSH agent, keyboard-interactive (with an OTP form).
-- Host-key TOFU: the fingerprint is shown on first connect (trust once / trust always / reject); a changed key blocks the connection instead of being silently overwritten.
-- Legacy device support: `diffie-hellman-group14-sha1`, `ssh-rsa` and similar algorithms can be enabled explicitly.
-- Jump hosts: multi-hop `tunnel=` chains with per-hop authentication and host-key verification.
-- Each session keeps the last 256 KB of terminal output and replays it when a new window attaches.
-
-### Terminal
-
-- xterm.js 6 with the DOM renderer by default (safer for CJK, wide characters and software rendering); WebGL is opt-in.
-- Flow control via `onWriteParsed` with 256/64 KiB watermarks; output is paused while the window is hidden to avoid memory growth and deadlocks.
-- Multiple tabs, background tabs keep rendering, and a session can be detached into its own window or moved back.
-- Clipboard: `Ctrl+Shift+C` (or `Ctrl+Insert`) copies the selection, `Ctrl+Shift+V` pastes.
-- Chromium background/occlusion throttling is disabled: output keeps refreshing while the window is unfocused or covered by another window. Reading pauses only when minimized, to bound memory.
-- The terminal adds no refresh throttle of its own and displays output as it arrives (0.2 s-cadence output shows no lag in testing). If `top` seems slow, that is top's own default 3-second delay — use `top -d 1` or `htop`.
-
-### SFTP
-
-- Dual pane (local / remote) with four resizable sections.
-- Upload and download single files or whole folders recursively; multi-select, rename, delete (remote folders are deleted recursively).
-- Double-click a remote file for edit sync: download to a cache directory, open it with the default application, upload automatically when it changes, and prompt “overwrite remote / reload remote” if the remote copy changed meanwhile.
-- Drag and drop:
-  - drag files or folders from Explorer into the SFTP panel to upload them (multi-file supported);
-  - drag remote rows to the local pane to download into the current local directory;
-  - use the inline `⇱` handle or drag a remote row out of the panel to open a native drag-out list, from which files and folders can be dragged into Explorer together.
-- All drag-in/drag-out transfers run in the background and never freeze the UI; progress is shown in the Transfers section below. The drag-out window appears immediately with a “downloading…” state and becomes draggable once the items are ready.
-- Downloads ask before overwriting; one-shot download tickets allow header-free streaming.
-
-### Port forwarding
-
-- Local forwarding, remote forwarding and dynamic SOCKS5 (CONNECT only, no UDP ASSOCIATE).
-- The forward panel shows state and lets you start/stop each rule; listeners bind to `127.0.0.1` by default.
-
-### Serial
-
-- Port enumeration and hot-plug, configurable baud rate / data bits / parity / stop bits.
-- DTR / RTS / BREAK controls, hex view, timestamps, CRLF toggle and a send bar.
-
-### UI
-
-- Chinese and English, following the system locale or switched manually with immediate effect.
-- Dark theme whose default palette is sampled from a VS Code green dark scheme; editable live from the Appearance page or by editing `<config dir>/theme.json`.
-- Adjustable window opacity; on Windows 11 the native title bar follows the theme through DWM, while Linux leaves it to the window manager.
-- Terminal tabs can be detached into separate windows and moved back.
-
-### Security design
-
-- The backend binds `127.0.0.1` on a random port only; the token arrives via the URL fragment, REST requests use `X-Bitssh-Token`, and WebSockets carry it in a subprotocol, so it never appears in query strings or logs.
-- `Origin`/`Host` are validated, `/docs`, CORS and devtools are disabled, a CSP restricts resource origins, and external navigation is blocked.
-- Credentials live in an AES-256-GCM `vault.bin` whose 32-byte master key is stored in the OS keyring; private keys are never sent to the renderer.
-- Host-key changes are always blocked and require manual action.
-- Known-hosts manager: view `host:port`, key type, SHA-256 fingerprint and added time in the app; deleting an entry makes the next connection ask for verification again. New keys are never accepted automatically.
-
-## Architecture
-
-```
-┌─ Desktop shell (PyQt6 + QtWebEngine) ─┐        ┌─ Backend (Python 3.12) ───────────┐
-│ windows / native dialogs / downloads  │ HTTP   │ FastAPI + uvicorn (loopback only) │
-│ no asyncio in this process            │◄─────►│ asyncssh pool / SFTP / forwards   │
-│                                       │  WS    │ pyserial serial thread            │
-└───────────────────────────────────────┘        └───────────────────────────────────┘
+```bash
+curl -fL https://raw.githubusercontent.com/YangYangyou-Zhang/bitssh/main/install-github.sh -o install-github.sh
+less install-github.sh
+bash install-github.sh
 ```
 
-- Two-process startup: the shell launches `bitssh --server`; the backend binds a random loopback port and atomically writes `{port, token}` to a temporary handshake file. The shell reads it, deletes it immediately and loads the page.
-- Orphan prevention: `PR_SET_PDEATHSIG` on Linux, a kill-on-close Job Object on Windows, plus a parent-PID watchdog as a fallback. A normal shutdown goes through the internal shutdown endpoint.
-- Frontend: React + zustand + react-i18next; terminals use xterm.js.
-- Configuration directories (`platformdirs`):
-  - Windows: `%LOCALAPPDATA%\bitssh`
-  - Linux: `~/.config/bitssh` (logs and cache use their platform directories)
-  - Main files: `profiles.bitssh.json`, `settings.json`, `theme.json`, `vault.bin`.
+**Mainland China · Gitee** (domestic Python/npm mirrors):
 
-## Build and run (Windows)
-
-### Requirements
-
-- Windows 10/11 x64 (title-bar theming requires Windows 11)
-- Python 3.12 x64 (enable “Add python.exe to PATH” during installation)
-- Node.js 20 LTS
-- Git (optional, for fetching the source)
-
-```powershell
-python --version
-node --version
-npm --version
+```bash
+curl -fL https://gitee.com/zhangyangyangyou/bitssh/raw/main/install-gitee.sh -o install-gitee.sh
+less install-gitee.sh
+bash install-gitee.sh
 ```
 
-### Install dependencies
+- Have Git, Bash, CPython **3.12.x** with `venv` / `ensurepip`, Node.js **20+** and npm **9+** installed. The current Qt wheels require glibc ≥ 2.34 on x86_64 (Ubuntu 22.04+ / Debian 12+), or ≥ 2.39 on arm64 (e.g. Ubuntu 24.04+). Set `BITSSH_PYTHON=/path/to/python3.12` to select an interpreter.
+- **Older Jetson / Ubuntu 20.04 arm64:** with CPython 3.9.x (at least 3.9.2) and glibc ≥ 2.31, run `bash install-github.sh --legacy` (also supported by the Gitee installer). This opts in to older Qt 6.7 and asyncssh 2.21 dependencies; use trusted devices only. The installer does not silently downgrade.
+- The default installation is `${XDG_DATA_HOME:-$HOME/.local/share}/bitssh-source/`. Add `--desktop` to create the menu entry; combine with `--legacy` if needed. Rerunning the same script builds a fresh copy from that mirror's `main`, switches `current` only after a successful build and retains the previous install. Gitee uses Tsinghua PyPI and npmmirror; GitHub uses official PyPI/npm registries. Global settings are not changed.
+- The desktop needs Qt's XCB and XKB libraries, NSS, audio and OpenGL support. `fonts-noto-cjk` is useful for Chinese text. Install missing system libraries with your distribution's package manager; some distributions name the audio library `libasound2t64` instead of `libasound2`. Unlock your desktop keyring to save credentials.
+- Launch `bitssh` or use the desktop menu. If `~/.local/bin` is not on `PATH`, launch `~/.local/bin/bitssh`. An old deb and the new user launcher can coexist; use `command -v bitssh` to check which is active. The source installer does not uninstall system packages.
+- In a Wayland session the main window uses XWayland/XCB, while drag-out can use native Wayland. Keep the session's actual `WAYLAND_DISPLAY`; do not hard-code `wayland-0`. X11 does not need this variable. Serial ports need appropriate OS permissions (usually membership in `dialout` on Ubuntu/Debian; log in again after a group change).
 
-From the repository root:
+## First connection and everyday use
+
+| Task | How |
+| --- | --- |
+| SSH / serial | Select **New**, choose the protocol, enter the host, port, username and authentication details or select the serial port and baud rate. Save, then double-click the session. SSH supports passwords, PEM/OpenSSH/PPK keys, an SSH agent and keyboard-interactive authentication. |
+| Host fingerprints | Verify the SHA-256 fingerprint via a trusted channel before trusting a new host. A different key for the same address blocks the connection. Only after confirming the change, delete that host, port and key type in **Known hosts**, reconnect and verify the new fingerprint. Changes are not accepted automatically. |
+| Terminal | `Ctrl+Shift+C` or `Ctrl+Insert` copies the selection; `Ctrl+Shift+V` pastes. Sessions have tabs and can be detached and moved back. DOM rendering is the default; WebGL is optional. For quicker updates in `top`, use `top -d 1`. |
+| SFTP | Select remote items and click download to save to the current local pane. Files and whole directories support recursive transfers, multiple selection, renaming and deletion. Drop files to upload, drag remote rows to the local pane to download, or drag from the native drag-out list to your file manager. See **Transfers** for progress. Double-click remote files to edit and sync; resolve conflicts if the remote file changed. |
+| Forwarding / jumps | Jump hosts have per-hop authentication. The forwarding panel supports local, remote and dynamic SOCKS5 (CONNECT only, not UDP). Listeners default to `127.0.0.1`. Each jump host currently needs to be directly reachable for its host-key probe. |
+| Serial debugging | Set data bits, parity and stop bits; enable hex view, timestamps or CRLF, set DTR/RTS or send BREAK. |
+| Appearance | Switch Chinese/English, edit the theme JSON, adjust window opacity and terminal colours. Windows 11 supports native title-bar colours. |
+
+### Workspaces, credentials and architecture
+
+- The default workspace is `%LOCALAPPDATA%\bitssh\profiles.bitssh.json` on Windows or `~/.config/bitssh/profiles.bitssh.json` on Linux (XDG config is respected). The last workspace is restored. Changes are saved atomically after about 0.8 s, with one `.bak`; external changes trigger a conflict. Avoid concurrent editing on network shares.
+- Plain JSON exports do not include passwords or private key material. The AES-256-GCM `vault.bin` holds credentials; its master key is in the OS keyring. Replacing the program is not a reason to delete the data directory.
+- Windows: the WinForms/WebView2 host launches `server/bitssh-server.exe`. Linux: a PyQt6/QtWebEngine shell launches `python -m backend --server` from the venv. The backend selects a random IPv4 loopback port, passes a token via the handshake file and URL fragment, and authenticates API and terminal traffic using a request header and WebSocket subprotocol. Changed host keys remain blocked.
+
+## Building the Windows bundle (developers only)
+
+Install x64 Python 3.12, Node.js 20+, npm and .NET Framework 4.8 with the system Framework64 `csc.exe`. From the source repository root:
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install --upgrade pip
-.venv\Scripts\pip install asyncssh==2.24.1 "cryptography>=48.0.1,<51" fastapi "uvicorn[standard]>=0.30" "pydantic>=2" pyserial==3.5 "keyring>=25" "platformdirs>=4" "PyQt6==6.11.0" "PyQt6-WebEngine==6.11.0" "pyinstaller>=6.7"
-
-cd frontend
-npm install
+.venv\Scripts\python -m pip install asyncssh==2.24.1 "cryptography>=48.0.1,<51" "fastapi>=0.111" "uvicorn[standard]>=0.30" "pydantic>=2" pyserial==3.5 "keyring>=25" "platformdirs>=4" "pyinstaller>=6.7"
+Push-Location frontend
+npm ci
+Pop-Location
+.\packaging\build_windows.ps1
 ```
 
-> Do not rely on `pip install -e .` alone: the project does not configure setuptools package discovery, so editable installs can fail. Install the dependency list above and run the app from the source tree. If PyPI is slow, append `-i https://pypi.tuna.tsinghua.edu.cn/simple`.
+The script builds the frontend and freezes **only the Python backend**. It downloads a pinned, SHA-256-checked Microsoft WebView2 SDK from NuGet and compiles the host with the system C# compiler; no PyQt or private browser engine is shipped. Output goes to `bitssh-dist/win/` next to the source repo. Override the output root with `BITSSH_DIST_ROOT`, or pass `-NoShortcut` to skip the desktop shortcut. Executables are not committed to the source repository.
 
-### Run from source
+Development and testing: `desktop/windows/` contains the Windows host; `desktop/shell.py` and `desktop/dragwin.py` are used on Linux. Both share `frontend/` and `backend/`. Keep test data under a dedicated project `.test/` subdirectory, not in real workspaces or Downloads. IME, real serial hardware and OTP still need manual acceptance on target machines.
 
-```powershell
-.venv\Scripts\python.exe desktop\shell.py
-```
-
-The first launch creates the default workspace and config under `%LOCALAPPDATA%\bitssh\`.
-
-### Package
-
-```powershell
-powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
-```
-
-The script:
-
-1. stops any running bitssh process first (releasing the file locks under `dist_win`);
-2. builds the frontend by calling `node node_modules\typescript\bin\tsc` and `node node_modules\vite\bin\vite.js build` directly (if the project path contains `&`, `npm run build` breaks because the `node_modules\.bin` PATH entry is truncated);
-3. runs PyInstaller into the onedir output **outside the source tree**: `..\bitssh-dist\win\bitssh\bitssh.exe`;
-4. creates the distribution archive `..\bitssh-dist\win\bitssh-win-x64.zip` and `sha256sums.txt`;
-5. repoints the desktop shortcut `bitssh.lnk` to the new build.
-
-`..\bitssh-dist\win\bitssh\` is the extracted run directory (used locally, not tracked by git); the zip is the distributable artifact. Override the output root with `BITSSH_DIST_ROOT`.
-
-The package does not include user configuration; first run still creates `profiles.bitssh.json`, `settings.json`, `theme.json` and `vault.bin` under `%LOCALAPPDATA%\bitssh`.
-
-## Build and run (Linux)
-
-### Requirements
-
-- Ubuntu 22.04+ / Debian 12+ (PyQt6 6.11 wheels require glibc ≥ 2.34); for arm64 prefer Ubuntu 24.04+.
-- Python 3.12 (Ubuntu 22.04 ships 3.10; install 3.12 with uv).
-- Node.js 20+ (the version in Ubuntu 22.04's apt repository is too old).
-- Runtime libraries and CJK fonts:
-
-```bash
-sudo apt update
-sudo apt install -y python3 python3-venv libxcb-cursor0 libnss3 libasound2 libxkbcommon-x11-0 fonts-noto-cjk curl
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt install -y nodejs
-curl -LsSf https://astral.sh/uv/install.sh | sh
-export PATH="$HOME/.local/bin:$PATH"
-uv python install 3.12
-```
-
-### Install dependencies
-
-```bash
-cd <repo>
-uv venv .venv --python 3.12
-uv pip install --python .venv/bin/python \
-  asyncssh==2.24.1 "cryptography>=48.0.1,<51" fastapi "uvicorn[standard]>=0.30" \
-  "pydantic>=2" pyserial==3.5 "keyring>=25" "platformdirs>=4" \
-  "PyQt6==6.11.0" "PyQt6-WebEngine==6.11.0" "pyinstaller>=6.7"
-(cd frontend && npm install)
-```
-
-> If PyPI is slow, add `--index-url https://pypi.tuna.tsinghua.edu.cn/simple`.
-
-### Run from source
-
-Use X11/XWayland for the main UI (QtWebEngine can render incorrectly in native Wayland mode on some drivers):
-
-```bash
-export QT_QPA_PLATFORM=xcb
-# On Wayland desktops this is also required for the native-Wayland drag helper:
-export WAYLAND_DISPLAY=wayland-0
-.venv/bin/python desktop/shell.py
-```
-
-A pure X11 session does not need `WAYLAND_DISPLAY`. On Wayland sessions the drag-out popup is handed to a separate native-Wayland helper process (`desktop/dragwin.py`), so drops into the desktop (DING) and Nautilus work without affecting main-window rendering.
-
-### Package
-
-```bash
-bash packaging/build_linux.sh
-```
-
-The script builds the frontend when Node and `frontend/node_modules` are available (otherwise it reuses the existing `frontend/dist`), then runs PyInstaller into the fixed onedir output and calls `build_deb.sh`:
-
-```text
-../bitssh-dist/linux/<arch>/bitssh/bitssh             # extracted run directory (intermediate, not tracked)
-../bitssh-dist/linux/<arch>/bitssh_<version>_<arch>.deb   # e.g. bitssh_0.1.0_amd64.deb
-../bitssh-dist/linux/<arch>/bitssh-linux-<arch>.tar.gz    # portable bundle, symlinks preserved
-../bitssh-dist/linux/<arch>/sha256sums.txt
-```
-
-`<arch>` is `x86_64` (x86) or `aarch64` (ARM). The version is **0.1.0** everywhere.
-
-The output root defaults to `bitssh-dist/` next to the repo and can be overridden with `BITSSH_DIST_ROOT`. Run it directly (on Wayland desktops also use xcb and export `WAYLAND_DISPLAY` so the drag helper works):
-
-```bash
-QT_QPA_PLATFORM=xcb WAYLAND_DISPLAY=wayland-0 ../bitssh-dist/linux/x86_64/bitssh/bitssh
-```
-
-Or install the deb (the command becomes `bitssh`, and a desktop-menu entry is installed):
-
-```bash
-sudo apt install ./bitssh-dist/linux/x86_64/bitssh_0.1.0_amd64.deb
-bitssh
-```
-
-- The deb architecture comes from the build machine's `dpkg --print-architecture`: x86_64 produces `amd64`, Jetson/arm64 produces `arm64`.
-- **Ubuntu 20.04 / arm64 (Jetson, verified)**: artifacts live under `bitssh-dist/linux/aarch64/`. The system Python 3.9 works with:
-  - `PyQt6==6.7.1` + `PyQt6-WebEngine==6.7.0` (manylinux_2_28, compatible with glibc 2.31);
-  - `asyncssh==2.21.1` (2.24 requires Python >=3.10);
-  - `eval_type_backport` (Pydantic on Python 3.9 needs it for `str | None`);
-  - the system package `libpython3.9` for PyInstaller;
-  - the source now includes a `featurePermissionRequested` compatibility branch (QtWebEngine 6.7 has no `permissionRequested`).
-  Build with `bash packaging/build_linux.sh`; it produces `bitssh_<version>_arm64.deb` and `bitssh-linux-aarch64.tar.gz`.
-- Verified on Ubuntu 22.04.5 (GNOME Wayland + XWayland) with the source tree, the onedir build and the x86_64 deb: startup, SSH, SFTP, terminal copy/paste, drops to the desktop and Nautilus, and the frozen `--dragwin` helper all work.
-- AppImage is not available yet.
-- Ubuntu 23.10+ restricts unprivileged user namespaces by default, which may stop QtWebEngine from starting. Since only local content is loaded, `QTWEBENGINE_DISABLE_SANDBOX=1` is an acceptable workaround there.
-- Whether a same-name drop prompts to replace is decided by the target: Nautilus asks, while the GNOME desktop-icons extension (DING) may overwrite or skip silently.
-
-## Testing
-
-```bash
-.venv\Scripts\python -m pytest tests
-```
-
-The `tests/` directory contains integration tests and spikes for backend lifecycle, workspace, terminal, SFTP, forwarding, jump hosts, edit sync and serial (prepare local SSH/serial fixtures as described in the scripts).
-
-The desktop shell exposes development-only self-test hooks (environment variables):
-
-| Variable | Effect |
-| --- | --- |
-| `BITSSH_DEBUG_UI=1` | Open the first profile, trust its host key and open the SFTP panel |
-| `BITSSH_AUTOCLOSE=<seconds>` | Close the window after a delay for automation |
-| `BITSSH_DEBUG_SFTP_ONLY=1` | Stop after opening SFTP |
-| `BITSSH_DEBUG_DROPTEST=1` | Simulate an Explorer drop of two files plus one folder |
-| `BITSSH_DEBUG_BRIDGETEST=1` | Simulate dragging a file + folder out into the drag-out list |
-| `BITSSH_DEBUG_VIS=1` | Print page visibility every second (verify occlusion throttling is off) |
-| `BITSSH_DEBUG_EVAL=<js>` | Evaluate a script in the page every second and print the result |
-
-All test artifacts must stay inside the repository's `.test/` directory and be removed afterwards.
-
-## Project layout
-
-```
-backend/            FastAPI backend, SSH/SFTP/forwarding/serial, workspace and vault services
-desktop/shell.py    PyQt6 desktop shell (windows, bridge, drag and drop, native dialogs)
-desktop/dragwin.py  Native-Wayland drag-out popup (Linux helper)
-frontend/           React + xterm.js frontend (Vite)
-packaging/          PyInstaller spec, Windows/Linux build scripts, deb packaging and icon
-tests/              Backend and integration tests, debug scripts
-.test/              Local test artifacts (not committed)
-
-../bitssh-dist/     Build output (outside the repo by default: win/, linux/)
-```
-
-## Repository and artifacts
-
-- **The source repository contains source only.** Build output defaults to `bitssh-dist/` next to the repository (`win/`, `linux/`) and can be redirected with `BITSSH_DIST_ROOT`; no dist directory lives inside the source tree.
-- The build scripts produce the distributables automatically:
-  - `bitssh-dist/win/bitssh-win-x64.zip` + `sha256sums.txt`
-  - `bitssh-dist/linux/x86_64/bitssh_0.1.0_amd64.deb`, `bitssh-linux-x86_64.tar.gz` + `sha256sums.txt`
-  - `bitssh-dist/linux/aarch64/bitssh_0.1.0_arm64.deb`, `bitssh-linux-aarch64.tar.gz` + `sha256sums.txt`
-- Intermediates are ignored via `.gitignore`: `.venv/`, `node_modules/`, `build/`, `frontend/dist/`, logs and `.test/`; extracted run directories stay local as well.
-- The distributables are large because QtWebEngine is bundled. For remote hosting use one of: GitHub/Gitee **Releases** assets (recommended), **Git LFS**, or a separate `bitssh-dist` release repository, keeping the source repo clean.
-
-## Known limitations
-
-- PyInstaller onedir packages are available for Windows and Linux (`build_windows.ps1` / `build_linux.sh`); Linux x86_64 and arm64 debs are available, while AppImage is not. Older ARM/Linux systems use the PyQt6 6.7 / asyncssh 2.21 compatibility set with the same features.
-- Dynamic forwarding supports SOCKS5 CONNECT only, not UDP ASSOCIATE.
-- Every jump host must currently be reachable directly from the client (jump hosts reachable only through the previous hop are not supported).
-- Chinese IME, real serial hardware and keyboard-interactive/OTP authentication still need manual acceptance.
-- Workspaces on network shares / UNC paths trigger a warning: mtime precision and locking semantics are unreliable, and concurrent editing is not supported.
-- Native title-bar coloring is Windows 11 only; Linux follows the desktop environment.
-- Test coverage is still strongest on Windows; on Linux, startup, SSH, SFTP, clipboard and drag-out have been verified from source and with the onedir build, while the rest still needs acceptance testing.
-
-## Third-party components
-
-asyncssh, cryptography, FastAPI/uvicorn/pydantic, pyserial, keyring, platformdirs, PyQt6/QtWebEngine, React, zustand, i18next, xterm.js. Each component is governed by its own license.
+[Source on GitHub](https://github.com/YangYangyou-Zhang/bitssh) · [Gitee](https://gitee.com/zhangyangyangyou/bitssh). Third-party components (including the WebView2 SDK, PyQt6, asyncssh, React and xterm.js) are subject to their respective licences.
